@@ -104,32 +104,60 @@ class UVBConnectorWooCommerce_Admin {
         $options = get_option('uvb_connector_woocommerce_options');
         $flagOrders = $options['flag_orders'] ?? false;
 
-        if ($flagOrders) {
-            $order = new WC_Order($orderId);
-            $email = $order->get_billing_email();
-
-            $options = get_option('uvb_connector_woocommerce_options');
-            $publicApiKey = $options['public_api_key'];
-            $privateApiKey = $options['private_api_key'];
-            $production = isset($options['sandbox_mode']) ? false : true;
-            $threshold = $options['reputation_threshold'];
-
-            $connector = new UVBConnector(
-                $email,
-                $publicApiKey,
-                $privateApiKey,
-                $production
-            );
-
-            $connector->threshold = $threshold;
-
-            $response = json_decode($connector->get());
-
-            $flagValue = $this->getFlagValue($threshold, $response->message->totalRate);
-            if ($flagValue) {
-                update_post_meta($orderId, '_uvb_connector_woocommerce_flag', $flagValue);
-            }
+        if (!$flagOrders) {
+            return;
         }
+
+        $order = new WC_Order($orderId);
+        $email = $order->get_billing_email();
+
+        $options = get_option('uvb_connector_woocommerce_options');
+        $publicApiKey = $options['public_api_key'];
+        $privateApiKey = $options['private_api_key'];
+        $production = isset($options['sandbox_mode']) ? false : true;
+        $threshold = $options['reputation_threshold'];
+
+        $connector = new UVBConnector(
+            $email,
+            $publicApiKey,
+            $privateApiKey,
+            $production
+        );
+
+        $connector->threshold = $threshold;
+
+        $response = json_decode($connector->get());
+
+        $flagValue = $this->getFlagValue($threshold, $response->message->totalRate);
+        if (!$flagValue) {
+            return;
+        }
+
+        self::writeFlagToDb($orderId, $flagValue);
+    }
+
+    public static function writeFlagToDb($orderId, $flagValue)
+    {
+        $metaKey = '_uvb_connector_woocommerce_flag';
+
+        if (self::isHposActive()) {
+            $order = wc_get_order($orderId);
+            $order->add_meta_data($metaKey, $flagValue);
+            $order->save();
+        } else {
+            update_post_meta($orderId, $metaKey, $flagValue);
+        }
+    }
+
+    public static function getFlagFromDb($orderId)
+    {
+        $metaKey = '_uvb_connector_woocommerce_flag';
+
+        if (self::isHposActive()) {
+            return wc_get_order($orderId)->get_meta($metaKey, true);
+        }
+
+        return get_post_meta($orderId, $metaKey, true);
     }
 
     public function getFlagValue($threshold, $totalRate) 
@@ -169,7 +197,7 @@ class UVBConnectorWooCommerce_Admin {
             return;
         }
 
-        $flag = get_post_meta($post->ID, '_uvb_connector_woocommerce_flag', true);
+        $flag = self::getFlagFromDb($post->ID);
 
         /**
          * If no flag exists for the order, return.
@@ -197,10 +225,13 @@ class UVBConnectorWooCommerce_Admin {
         printf( '<div class="notice %1$s"><p>%2$s</p></div>', esc_attr( $class ), esc_html( $message ) );
     }
 
-    public function showFlagNoticeInColumn( $column ) {
-        global $post;
+    public function showFlagNoticeInColumn($column, $order) {
+        if ($column !== 'uvb_status') {
+            return;
+        }
 
-        $flag = get_post_meta($post->ID, '_uvb_connector_woocommerce_flag', true);
+        $postId = self::isHposActive() ? json_decode($order)->id : $order;
+        $flag = self::getFlagFromDb($postId);
 
         if ('uvb_status' === $column) {
             if ($flag == 'error') {
@@ -276,30 +307,57 @@ class UVBConnectorWooCommerce_Admin {
         return $actions;
     }
 
-    public function catchUvbActionFromBulkMenu() {
-        if ( !isset($_GET['post_type']) || $_GET['post_type'] != 'shop_order' ) {
+    public function catchUvbActionFromBulkMenu($redirect, $doaction, $postIds) {
+        if (!wp_verify_nonce( $_GET['_wpnonce'], 'bulk-posts') && !wp_verify_nonce( $_GET['_wpnonce'], 'bulk-orders')) {
+            return $redirect;
+        }
+
+        if (!self::isOrdersListPage()) {
+            return $redirect;
+        }
+
+        $action = $doaction ?? null;
+        if (!$action) {
+            return $redirect;
+        }
+
+        $status = substr($action, 4, strlen($action) - 4);
+        if ($status !== 'uvb_flagged') {
+            return $redirect;
+        }
+
+        foreach ($postIds as $postId) {
+            self::updateOrderStatus($postId, $status);
+        }
+
+        return $redirect;
+    }
+
+    public static function isHposActive()
+    {
+        return class_exists(Automattic\WooCommerce\Utilities\OrderUtil::class) && Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+    }
+
+    public static function isOrdersListPage()
+    {
+        if (!self::isHposActive()) {
+            $postType = $_GET['post_type'] ?? null;
+
+            return $postType == 'shop_order';
+        }
+
+        $page = $_GET['page'] ?? null;
+
+        return $page == 'wc-orders';
+    }
+
+    public static function updateOrderStatus($orderId, $status)
+    {
+        if (!is_numeric($orderId)) {
             return;
         }
 
-        if ( isset($_GET['action']) && 'set-' === substr( $_GET['action'], 0, 4 ) ) {
-            // Check Nonce
-            if ( !check_admin_referer('bulk-posts') ) {
-                return;
-            }
-
-            // Remove 'set-' from action
-            $new_status =  substr( $_GET['action'], 4 );
-
-            $posts = $_GET['post'];
-
-            foreach ($posts as $postID) {
-                if ( !is_numeric($postID) ) {
-                    continue;
-                }
-
-                $order = new WC_Order( (int)$postID );
-                $order->update_status( $new_status, 'Status updated through bulk edit menu.' );
-            }
-        }
+        $order = wc_get_order($orderId);
+        $order->update_status($status);
     }
 }
