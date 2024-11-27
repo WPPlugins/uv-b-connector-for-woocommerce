@@ -1,20 +1,17 @@
 {
   "name": "webmenedzser/uvb-connector-woocommerce",
-  "description": "Utánvét Ellenőr integráció Woocommerce-hez",
+  "description": "Utánvét Ellenőr integration for WooCommerce",
   "minimum-stability": "stable",
-  "version": "2.0.2",
+  "version": "3.0.0",
   "license": "MIT",
   "authors": [
     {
-      "name": "dr. Radics Ottó",
-      "email": "iam@ottoradics.com",
-      "homepage": "https://ottoradics.hu"
+      "name": "Utánvét Ellenőr",
+      "email": "hello@utanvet-ellenor.hu",
+      "homepage": "https://utanvet-ellenor.hu"
     }
   ],
   "require": {
-    "php": "~8.1 || ~8.2 || ~8.3",
-    "symfony/polyfill-intl-idn": "1.20.0",
-    "symfony/polyfill-intl-normalizer": "1.20.0",
-    "webmenedzser/uvb-connector": "^1.4"
+    "utanvet-ellenor/client-php": "^2.0.0"
   }
 }
