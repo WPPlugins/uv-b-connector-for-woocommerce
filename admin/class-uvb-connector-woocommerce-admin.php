@@ -121,17 +121,29 @@ class UVBConnectorWooCommerce_Admin {
         $order = new WC_Order($orderId);
         $client = new Client($this->publicKey, $this->privateKey);
         $client->email = $order->get_billing_email();
-        $client->countryCode = $order->get_shipping_country();
-        $client->postalCode = $order->get_shipping_postcode();
-        $client->phoneNumber = $order->get_shipping_phone();
-        $client->addressLine = implode(' ', [$order->get_shipping_address_1(), $order->get_shipping_address_2()]);
+        $client->countryCode = $order->get_shipping_country() ?: $order->get_billing_country();
+        $client->postalCode = $order->get_shipping_postcode() ?: $order->get_billing_postcode();
+        $client->phoneNumber = $order->get_shipping_phone() ?: $order->get_billing_phone();
+        $client->addressLine = $this->getOrderAddressLine($order);
         $client->threshold = $this->threshold;
         $client->sandbox = !$this->production;
 
-        $response = $client->sendRequest();
-        if (!$response) {
+        try {
+            $response = $client->sendRequest();
+        } catch (\Throwable $exception) {
+            UVBConnectorWooCommerce_Api_Logger::logFailure('order_flag', 'exception', $exception);
             return;
         }
+
+        if (!is_object($response) || !isset($response->result) || !is_object($response->result) || !isset($response->result->reason)) {
+            UVBConnectorWooCommerce_Api_Logger::logFailure(
+                'order_flag',
+                $response === null ? 'empty_response' : 'invalid_response'
+            );
+            return;
+        }
+
+        UVBConnectorWooCommerce_Api_Logger::logRecovery('order_flag');
 
         $flagValue = $response->result->reason;
         if (!$flagValue) {
@@ -215,16 +227,18 @@ class UVBConnectorWooCommerce_Admin {
 
         $level = self::getFlagLevel($flag);
         $label = self::getFlagLabel($flag);
+        $labelAttribute = esc_attr($label);
+        $labelText = esc_html($label);
 
         if ('uvb_status' === $column) {
             if ($level == 'error') {
-                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #db3535;" title="' . $label . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm-1.72 6.97a.75.75 0 1 0-1.06 1.06L10.94 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06L12 13.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L13.06 12l1.72-1.72a.75.75 0 1 0-1.06-1.06L12 10.94l-1.72-1.72Z" clip-rule="evenodd" /></svg>'. $label . '</div>';
+                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #db3535;" title="' . $labelAttribute . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm-1.72 6.97a.75.75 0 1 0-1.06 1.06L10.94 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06L12 13.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L13.06 12l1.72-1.72a.75.75 0 1 0-1.06-1.06L12 10.94l-1.72-1.72Z" clip-rule="evenodd" /></svg>'. $labelText . '</div>';
             } elseif ($level == 'warning') {
-                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #c68c02;" title="' . $label . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>'. $label . '</div>';
+                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #c68c02;" title="' . $labelAttribute . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>'. $labelText . '</div>';
             } elseif ($level == 'success') {
-                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #2c9188;" title="' . $label . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>'. $label . '</div>';
+                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #2c9188;" title="' . $labelAttribute . '"><svg xmlns="http://www.w3.org/2000/svg" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>'. $labelText . '</div>';
             } else {
-                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #777;" title="' . $label . '"><svg xmlns="http://www.w3.org/2000/svg" fill="none" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>'. $label . '</div>';
+                echo '<div style="display: flex; align-items: start; font-weight: bold; font-size: 12px; line-height: 1.5; color: #777;" title="' . $labelAttribute . '"><svg xmlns="http://www.w3.org/2000/svg" fill="none" style="width: 1.25rem; height: 1.25rem; margin-right: 0.75rem; flex: none;" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>'. $labelText . '</div>';
             }
         }
     }
@@ -263,12 +277,10 @@ class UVBConnectorWooCommerce_Admin {
         }
 
         $email = $order->get_billing_email();
-        $phoneNumber = $order->get_shipping_phone();
-        $countryCode = $order->get_shipping_country();
-        $postalCode = $order->get_shipping_postcode();
-        $addressLine1 = $order->get_shipping_address_1();
-        $addressLine2 = $order->get_shipping_address_2();
-        $addressLine = implode(' ', [$addressLine1, $addressLine2]);
+        $phoneNumber = $order->get_shipping_phone() ?: $order->get_billing_phone();
+        $countryCode = $order->get_shipping_country() ?: $order->get_billing_country();
+        $postalCode = $order->get_shipping_postcode() ?: $order->get_billing_postcode();
+        $addressLine = $this->getOrderAddressLine($order);
 
         $client = new Client($this->publicKey, $this->privateKey);
         $client->email = $email;
@@ -279,7 +291,35 @@ class UVBConnectorWooCommerce_Admin {
         $client->phoneNumber = $phoneNumber;
         $client->addressLine = $addressLine;
 
-        return $client->sendSignal();
+        try {
+            $response = $client->sendSignal();
+        } catch (\Throwable $exception) {
+            UVBConnectorWooCommerce_Api_Logger::logFailure('signal', 'exception', $exception);
+            return null;
+        }
+
+        if (!is_object($response)) {
+            UVBConnectorWooCommerce_Api_Logger::logFailure('signal', 'empty_response');
+            return null;
+        }
+
+        UVBConnectorWooCommerce_Api_Logger::logRecovery('signal');
+
+        return $response;
+    }
+
+    private function getOrderAddressLine($order) {
+        $shippingAddressLine1 = $order->get_shipping_address_1();
+        $shippingAddressLine2 = $order->get_shipping_address_2();
+
+        if ($shippingAddressLine1 || $shippingAddressLine2) {
+            return implode(' ', array_filter([$shippingAddressLine1, $shippingAddressLine2]));
+        }
+
+        return implode(' ', array_filter([
+            $order->get_billing_address_1(),
+            $order->get_billing_address_2(),
+        ]));
     }
 
     public function addUvbActionsToBulkMenu($actions)
