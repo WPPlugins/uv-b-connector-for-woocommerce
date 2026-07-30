@@ -1,7 +1,8 @@
 === Utánvét Ellenőr ===
 Contributors: ottoradics
 Tags: cash on delivery,check,filter,utánvét,ellenőr,büntetés,utánvét ellenőr,szűrés
-Tested up to: 6.7.1
+Tested up to: 7.0.2
+Stable tag: 4.3.3
 Requires PHP: 8.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
@@ -31,6 +32,10 @@ The idea behind the service is the following:
   * The plugin sends the entered customer and delivery data to our service for verification.
   * The service returns a JSON response and if the customer reputation provided in this payload does not meet the minimum value set by the shop owner in the plugin settings (`Reputation threshold`), the plugin will disable the Cash on Delivery payment method.
 
+### Customer notification
+
+When enabled, the plugin sends a WooCommerce email notification to the customer's billing email address when an order enters the `Rendelést nem vette át` status. The notification is disabled by default and can be enabled and customized under **WooCommerce > Settings > Emails > Át nem vett csomag**.
+
 ### Privacy implications
 
 To perform customer reputation checks and record delivery outcomes, the plugin sends customer and delivery data to the Utánvét Ellenőr service over HTTPS. Depending on the data available during checkout or on the order, this may include:
@@ -44,3 +49,9 @@ These data are processed in accordance with the applicable Utánvét Ellenőr pr
 * In order to use our services, you MUST notify your users that "Automated individual decision-making" might be applied during checkout. For more information, please see GDPR Art. 22.
 
 > Note: this is not a legal advice. Consult your attourney before using this service in production.
+
+== Changelog ==
+
+= 4.3.3 =
+
+* Correct version numbers
