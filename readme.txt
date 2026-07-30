@@ -2,7 +2,7 @@
 Contributors: ottoradics
 Tags: cash on delivery,check,filter,utánvét,ellenőr,büntetés,utánvét ellenőr,szűrés
 Tested up to: 7.0.2
-Stable tag: 4.3.3
+Stable tag: 4.3.4
 Requires PHP: 8.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
@@ -52,6 +52,6 @@ These data are processed in accordance with the applicable Utánvét Ellenőr pr
 
 == Changelog ==
 
-= 4.3.3 =
+= 4.3.4 =
 
-* Correct version numbers
+* Automatic Git to SVN deploy Built in e-mail notification when an order status is set to "Rendelést nem vette át" (disabled by default)

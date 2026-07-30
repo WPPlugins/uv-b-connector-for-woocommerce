@@ -7,4 +7,6 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'UtanvetEllenor\\Client' => $vendorDir . '/utanvet-ellenor/client-php/src/Client.php',
+    'UtanvetEllenor\\Reasons' => $vendorDir . '/utanvet-ellenor/client-php/src/Reasons.php',
 );

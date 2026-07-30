@@ -44,6 +44,6 @@
             "install-path": "../utanvet-ellenor/client-php"
         }
     ],
-    "dev": true,
+    "dev": false,
     "dev-package-names": []
 }

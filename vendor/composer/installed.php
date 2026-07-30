@@ -1,13 +1,13 @@
 <?php return array(
     'root' => array(
         'name' => 'utanvet-ellenor/connector-woocommerce',
-        'pretty_version' => '4.2.0',
-        'version' => '4.2.0.0',
+        'pretty_version' => '4.3.4',
+        'version' => '4.3.4.0',
         'reference' => null,
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => true,
+        'dev' => false,
     ),
     'versions' => array(
         'utanvet-ellenor/client-php' => array(
@@ -20,8 +20,8 @@
             'dev_requirement' => false,
         ),
         'utanvet-ellenor/connector-woocommerce' => array(
-            'pretty_version' => '4.2.0',
-            'version' => '4.2.0.0',
+            'pretty_version' => '4.3.4',
+            'version' => '4.3.4.0',
             'reference' => null,
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitb829713ef21f678c13b970670ff136f3
+class ComposerStaticInitf7b18abba4ff526b748181d9b5953df3
 {
     public static $prefixLengthsPsr4 = array (
         'U' =>
@@ -22,14 +22,16 @@ class ComposerStaticInitb829713ef21f678c13b970670ff136f3
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'UtanvetEllenor\\Client' => __DIR__ . '/..' . '/utanvet-ellenor/client-php/src/Client.php',
+        'UtanvetEllenor\\Reasons' => __DIR__ . '/..' . '/utanvet-ellenor/client-php/src/Reasons.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitb829713ef21f678c13b970670ff136f3::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitb829713ef21f678c13b970670ff136f3::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitb829713ef21f678c13b970670ff136f3::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitf7b18abba4ff526b748181d9b5953df3::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitf7b18abba4ff526b748181d9b5953df3::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitf7b18abba4ff526b748181d9b5953df3::$classMap;
 
         }, null, ClassLoader::class);
     }
